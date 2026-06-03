@@ -209,6 +209,8 @@ def re_stock():
     lines = ["Country,Code,Product,Cost,Quantity"]
     for shoe in shoe_list:
         cost = shoe.cost
+
+        # Format the cost to remove the decimal point if it's an integer.
         if float(cost).is_integer():
             cost_str = str(int(cost))
         else:
