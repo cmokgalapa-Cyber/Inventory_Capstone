@@ -220,6 +220,7 @@ def re_stock():
             f"{cost_str},{shoe.quantity}"
         )
 
+    # Write the updated shoe list back to the inventory.txt file.
     with open("inventory.txt", "w", encoding="utf-8") as file:
         file.write("\n".join(lines))
 
