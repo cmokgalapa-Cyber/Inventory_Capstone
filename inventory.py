@@ -64,6 +64,10 @@ def read_shoes_data():
             next(file)  # Skip the first line (header)
             # Read data from the file and split it into lines
             for line in file:
+                new_line = line.strip()
+                if not new_line:
+                    continue
+
                 # Split each line into components
                 (
                     country,
@@ -71,7 +75,7 @@ def read_shoes_data():
                     product,
                     cost,
                     quantity
-                ) = line.strip().split(",")
+                ) = new_line.split(",")
                 shoe_object = Shoe(
                     country, code, product, float(cost), int(quantity)
                 )
@@ -101,10 +105,24 @@ def capture_shoes():
         shoe_list.append(shoe_details)
 
         # Add the shoe details to the inventory.txt file.
-        with open("inventory.txt", "a", encoding="utf-8") as file:
+        if float(cost).is_integer():
+            cost_str = str(int(cost))
+        else:
+            cost_str = str(cost)
+
+        with open("inventory.txt", "a+", encoding="utf-8") as file:
+            file.seek(0)
+            existing_content = file.read()
+            file.seek(0, 2)
+
+            # Only add a separator newline if the file doesn't already end
+            # with one, then write exactly one newline for this record.
+            if existing_content and not existing_content.endswith("\n"):
+                file.write("\n")
+
             file.write(
-                f"\n{country},{code},{product},{cost},{quantity}\n"
-                )
+                f"{country},{code},{product},{cost_str},{quantity}\n"
+            )
 
             print("\nShoe info captured and added to inventory.txt "
                   "successfully.")
@@ -187,15 +205,21 @@ def re_stock():
     print(f"\nThe shoe has been restocked. "
           f"Updated shoe details: {lowest_quantity_shoe}\n")
 
-    # Add the updated shoe to restock.txt.
-    with open("restock.txt", "a", encoding="utf-8") as file:
-        file.write(
-            f"\n{lowest_quantity_shoe.country},"
-            f"{lowest_quantity_shoe.code},"
-            f"{lowest_quantity_shoe.product},"
-            f"{lowest_quantity_shoe.cost},"
-            f"{lowest_quantity_shoe.quantity}\n"
+    # Rewrite the full inventory so the file stays the source of truth.
+    lines = ["Country,Code,Product,Cost,Quantity"]
+    for shoe in shoe_list:
+        cost = shoe.cost
+        if float(cost).is_integer():
+            cost_str = str(int(cost))
+        else:
+            cost_str = str(cost)
+        lines.append(
+            f"{shoe.country},{shoe.code},{shoe.product},"
+            f"{cost_str},{shoe.quantity}"
         )
+
+    with open("inventory.txt", "w", encoding="utf-8") as file:
+        file.write("\n".join(lines))
 
 
 def search_shoe():
@@ -246,18 +270,8 @@ def highest_qty():
     try:
         # Find the shoe with the highest quantity.
         highest_quantity_shoe = max(shoe_list, key=lambda shoe: shoe.quantity)
-
-        # Shoe with highest stock is assigned a None value to check
-        # if the shoe with the highest quantity is found or not
-        high_stock_shoe = None
-
-        # Iterate to find the shoe with the highest quantity
-        for shoe in shoe_list:
-            if shoe.quantity == highest_quantity_shoe.quantity:
-                high_stock_shoe = shoe
-                print(f"\nThe shoe with the highest quantity is: "
-                      f"{high_stock_shoe}\n")
-                break
+        print(f"\nThe shoe with the highest quantity is: "
+              f"{highest_quantity_shoe}\n")
     except ValueError:
         print("Invalid input. Please enter the correct data type.")
         return
